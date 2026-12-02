@@ -272,7 +272,7 @@ Account suspension events from the backend deliberately **skip the notification 
 
 ### Probabilistic blacklists
 
-Emails, domains and hashed phone numbers extracted from a message are checked in O(1) against **RedisBloom** filters, complemented by Python-level allow/deny checks for disposable-domain detection. If the Bloom module isn't loaded, the Bloom checks are skipped rather than failing closed — a missing optional module shouldn't take down messaging.
+Emails, domains and hashed phone numbers extracted from a message are checked in O(1) against **RedisBloom** filters, complemented by Python-level allow/deny checks for disposable-domain detection. If the Bloom module isn't loaded, the Bloom checks are skipped rather than failing closed — a missing optional module shouldn't take down messaging. A hit, though, is acted on as it stands, with no exact check behind it. The filters are sized for a 0.1% false-positive rate for emails and phones and 1% for domains, at full capacity and far less while they are part-full, so an innocent value matching by chance is rare but possible, and its message is dropped silently. The usual practice is to treat a Bloom filter as the fast first test and confirm a hit against an exact list.
 
 ### Cross-platform ban shadow
 
