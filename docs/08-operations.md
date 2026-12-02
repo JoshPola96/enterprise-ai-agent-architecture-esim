@@ -208,7 +208,7 @@ PRIVATE — allocated per worker at startup, never shared:
 ```mermaid
 xychart-beta
     title "Private memory per worker, measured (MB)"
-    x-axis ["Injection classifier", "Whisper small", "Runtime heap", "PII NER", "L1 cache", "Reranker", "TTS voices"]
+    x-axis ["Injection guard", "Whisper", "Runtime heap", "PII NER", "L1 cache", "Reranker", "TTS voices"]
     y-axis "MB" 0 --> 1200
     bar [1110, 470, 250, 90, 61, 50, 2]
 ```

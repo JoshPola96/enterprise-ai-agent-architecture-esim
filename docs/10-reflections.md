@@ -70,7 +70,7 @@ quadrantChart
     Trim tool payloads: [0.35, 0.92]
     Alert receiver: [0.12, 0.62]
     Production load test: [0.3, 0.7]
-    Business alerting: [0.28, 0.5]
+    Business alerting: [0.28, 0.38]
     Prompt CI gate: [0.42, 0.66]
     Feedback signal: [0.5, 0.45]
     Prompt A/B testing: [0.75, 0.6]
