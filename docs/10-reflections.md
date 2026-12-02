@@ -336,6 +336,10 @@ The case study coins names as it goes. Most of them name something the field alr
 | The two-clock session | An **idle timeout under an absolute ceiling**, in the terms of the [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html); the upstream token's expiry is the ceiling | [07 §13](07-security.md#the-two-clock-session) |
 | A framer per event type | A **translator at a boundary**: what domain-driven design calls an anti-corruption layer, turning the backend's events into context the agent can act on | [05](05-commerce.md#proactive-delivery) |
 | Exactly-once processing | The same name Kafka's designers use: **at-least-once delivery plus idempotent processing** | [05](05-commerce.md#exactly-once-processing) |
+| Many processes on one stream, two slots each, every slot taken back at shutdown | **Competing consumers** on one queue ([Hohpe and Woolf](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html)); a **bulkhead** ([Nygard, *Release It!*](https://pragprog.com/titles/mnee2/release-it-second-edition/)); a **drain** | [08](08-operations.md#system-architecture) |
+| The pending store | **Offline message storage**, as chat servers hold messages for a user who is away ([XEP-0160](https://xmpp.org/extensions/xep-0160.html)) | [05](05-commerce.md#proactive-delivery) |
+| Suggesting plans from the user's own history, in dialogue | A **conversational recommender**, knowledge-based rather than collaborative ([Jannach et al., 2021](https://doi.org/10.1145/3453154)) | [03](03-memory.md#memory) |
+| The voice-reply link | A **capability URL**: the unguessable address is the permission ([W3C TAG, 2014](https://www.w3.org/TR/capability-urls/)) | [06](06-voice.md#text-to-speech) |
 | Expand and contract | **Parallel change** ([Sato, 2014](https://martinfowler.com/bliki/ParallelChange.html)) | [05](05-commerce.md#expand-and-contract) |
 | Reserve, then capture every leg or release every leg | A **saga** with compensating steps ([Garcia-Molina and Salem, 1987](https://doi.org/10.1145/38713.38742)) | [05](05-commerce.md#from-the-test-log-the-money-and-the-words) |
 | The failure ladder; the three-tier ladder on session expiry | **Graceful degradation**; on expiry, a **silent token refresh** before asking the user to log in again | [02](02-agent.md#the-agent-itself), [04](04-identity.md#when-a-session-expires) |
@@ -391,6 +395,9 @@ The main sources behind the paper, in one list.
 
 - Yao et al., 2022. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)
 - Sumers et al., 2023. [Cognitive Architectures for Language Agents](https://arxiv.org/abs/2309.02427)
+- Lu et al., 2025. [Proactive Agent: Shifting LLM Agents from Reactive Responses to Active Assistance](https://arxiv.org/abs/2410.12361) (ICLR 2025)
+- OpenAI, September 2025. [Introducing ChatGPT Pulse](https://openai.com/index/introducing-chatgpt-pulse/)
+- TechCrunch, July 2025. [Meta has found another way to keep you engaged: chatbots that message you first](https://techcrunch.com/2025/07/03/meta-has-found-another-way-to-keep-you-engaged-chatbots-that-message-you-first/)
 - Chhikara et al., 2025. [Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory](https://arxiv.org/abs/2504.19413)
 - Cognition, June 2025. [Don't Build Multi-Agents](https://cognition.ai/blog/dont-build-multi-agents); April 2026. [Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)
 - Anthropic, June 2025. [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)
@@ -400,6 +407,7 @@ The main sources behind the paper, in one list.
 
 - Saltzer and Schroeder, 1975. [The Protection of Information in Computer Systems](https://doi.org/10.1109/PROC.1975.9939)
 - OWASP, 2025. [Top 10 for LLM Applications](https://genai.owasp.org/2024/11/17/owasp-reveals-updated-2025-top-10-risks-for-llms-announces-new-llm-project-sponsorship-program-and-inaugural-sponsors/)
+- W3C TAG, 2014. [Good Practices for Capability URLs](https://www.w3.org/TR/capability-urls/)
 - OWASP. [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - Greshake et al., 2023. [Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection](https://arxiv.org/abs/2302.12173)
 - Willison, 2023. [Prompt injection explained](https://simonwillison.net/2023/May/2/prompt-injection-explained/); 2025. [The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
@@ -416,6 +424,8 @@ The main sources behind the paper, in one list.
 
 - Garcia-Molina and Salem, 1987. [Sagas](https://doi.org/10.1145/38713.38742)
 - Nygard, 2018. [Release It!, second edition](https://pragprog.com/titles/mnee2/release-it-second-edition/)
+- Hohpe and Woolf, 2003. [Competing Consumers](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html), Enterprise Integration Patterns
+- XMPP Standards Foundation. [XEP-0160: Best Practices for Handling Offline Messages](https://xmpp.org/extensions/xep-0160.html)
 - Fowler, 2014. [CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html)
 - Brooker, 2015. [Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
 - Kleppmann, 2016. [How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
@@ -424,6 +434,7 @@ The main sources behind the paper, in one list.
 
 **Retrieval**
 
+- Jannach et al., 2021. [A Survey on Conversational Recommender Systems](https://doi.org/10.1145/3453154), ACM Computing Surveys
 - Cormack, Clarke and Büttcher, 2009. [Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)
 - Bruch, Gai and Ingber, 2022. [An Analysis of Fusion Functions for Hybrid Retrieval](https://arxiv.org/abs/2210.11934)
 

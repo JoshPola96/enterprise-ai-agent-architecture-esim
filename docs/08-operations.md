@@ -79,7 +79,7 @@ Two named components carry most of the session and memory work: **`SessionManage
 
 What's actually in each store, beyond the one-line summary: **PostgreSQL** holds users and sessions, conversation history, the audit log, LangGraph's own checkpoints, and billing IDs. **Redis** holds the identity cache, working memory, rate-limit counters, the notification stream, pending intents, distributed locks, and the dead-letter queue. **Qdrant** holds knowledge-base vectors, conversation memories, and serves the hybrid search described in [Memory and Knowledge](03-memory.md#native-hybrid-search).
 
-Every server process runs the same three things: the webhooks, the two stream workers, and the agent behind a concurrency limit. That is why a single image can scale by adding processes, and why the heavy models are loaded once and shared rather than once per process. Each process allows two agent runs at a time, and four processes run, so eight at once. A turn holds a model call, a database connection and retrieval work together, so a burst beyond that waits in line instead of thrashing the process; on shutdown the process takes back every slot, waiting up to 20 seconds, so turns already running finish instead of being cut off mid-tool-call.
+Every server process runs the same three things: the webhooks, the two stream workers, and the agent behind a concurrency limit. That is why a single image can scale by adding processes, and why the heavy models are loaded once and shared rather than once per process. Each process allows two agent runs at a time, and four processes run, so eight at once. A turn holds a model call, a database connection and retrieval work together, so a burst beyond that waits in line instead of thrashing the process; on shutdown the process takes back every slot, waiting up to 20 seconds, so turns already running finish instead of being cut off mid-tool-call. Both streams draw on the same slots. User messages and backend events fail separately, each stream with its own retries and dead letters, but they share capacity: no burst of events can push the box past eight turns, and nothing puts a waiting user ahead of a batch of events. In the field's terms the processes are [competing consumers](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) on one queue, each process's slot limit is a **bulkhead**, in Nygard's term, and the shutdown is a drain.
 
 ---
 
@@ -97,7 +97,7 @@ Every server process runs the same three things: the webhooks, the two stream wo
 | **Relational** | PostgreSQL 18 (UUIDv7 keys) · SQLAlchemy 2 async · Alembic |
 | **Cache / Streams** | Redis Stack — locks, consumer groups, sliding windows, RedisBloom |
 | **Security ML** | Llama Prompt Guard 2 86M (INT8 ONNX) · `wikineural` multilingual NER (INT8 ONNX) + Presidio · XGBoost risk classifier exported to ONNX |
-| **Speech** | faster-whisper `small` (CTranslate2 int8) · Piper TTS with a 32-language voice map — self-hosted |
+| **Speech** | faster-whisper `small` (CTranslate2 int8) · Piper TTS (stock ONNX voices, full precision) with a 32-language voice map — self-hosted |
 | **Vision** | Gemini Flash native multimodal |
 | **Crypto** | Fernet at rest · domain-separated HMAC-SHA256 lookup hashes |
 | **Edge** | Cloudflare WAF · Bot Fight · Turnstile · Origin CA |
@@ -106,6 +106,16 @@ Every server process runs the same three things: the webhooks, the two stream wo
 | **Observability** | Prometheus · Grafana · Loki + Promtail · cAdvisor · LangSmith |
 | **Testing** | Pytest · LLM-as-judge evaluation · Locust |
 | **Channels / Payments** | Telegram Bot API · Twilio WhatsApp · Stripe |
+
+### Every model is built into the image
+
+Nothing is downloaded when the application starts. The image build fetches each model, converts it and quantizes it, and the running app only ever loads what the build produced.
+
+- **The three classifiers**, Llama Prompt Guard 2 for injection, the multilingual NER model for personal data and the reranker, are each downloaded, exported to ONNX through Hugging Face Optimum and quantized to INT8 in the same build step. The FP32 `model.onnx` is then deleted; for the NER model alone that is about 500 MB of image.
+- **Dynamic INT8, per tensor, for AVX2 CPUs.** Dynamic quantization stores the weights as 8-bit integers and quantizes activations on the fly at inference, so it needs no calibration set, which suits a build that has no representative traffic to calibrate on. Static quantization fixes the activation scales in advance and can run faster, but only after a calibration pass over real inputs. Scales are one per weight tensor rather than one per channel, the simpler default; per-channel scales can hold more accuracy on some layers.
+- **What stays at full precision.** The injection classifier still holds about 1.1 GB per worker, and an experiment showed that to be FP32 embedding weights that survive dynamic quantization ([the measured cost](07-security.md#measured-cost)).
+- **Speech is quantized at load instead.** faster-whisper runs on CTranslate2 with `int8` compute, converting the weights as the model loads. The Piper voices run as published, at full precision.
+- **The build's own constraints.** The Hugging Face token reaches the build as a BuildKit secret mount, so it never lands in an image layer. The CI runners keep their swap file, because quantization is heavy enough to run them out of memory. And the build fails if any declared model cannot be fetched, so a mismatch surfaces at build time rather than as [a boot loop](#the-boot-loop).
 
 ---
 
@@ -212,6 +222,21 @@ xychart-beta
 ```
 
 Sizing to the *recycle peak* rather than the steady state, with headroom above it, is the difference between a stable deploy and one that dies during a rolling restart. The application container's limit is 14 GB, about 23% above the 11.4 GB recycle peak, with swap disabled.
+
+### How the settings got here
+
+The numbers above are where a year of tuning ended, not where it started. The settings file's history records each step:
+
+| Date | Processes × turns each | Turns at once | What changed, and why |
+|---|---|---|---|
+| October 2025 | 5, no per-process limit | — | The first production setup |
+| 13 May 2026 | 10 × 5 | 50 | Launch week, a week after the free Europe plan was announced. Two days earlier a first reply had taken 20 seconds, possibly because no process was free. Each process restarted after 500 requests to keep its memory fresh |
+| 7 July 2026 | 4 × 4 | 16 | Production hardening: each chat limited to 15 messages a minute instead of 60, the semantic gate's pool halved, the reranker given two threads |
+| 24 July 2026 | 4 × 2 | 8 | Tuned for latency: the shared thread pool cut from 12 to 8, speech given a pool of its own, and the speech model back to `small` the next day |
+
+At handover a process restarts after 5,000 requests plus a random extra of up to 2,500, so their restarts are staggered rather than simultaneous; the memory model above is sized for one recycle at a time.
+
+Ten processes was a launch-week guess at capacity, and the measured model shows why it could not stay. On the final model set, 1,260 MB shared plus about 2,033 MB per process comes to roughly 21.6 GB for ten, far beyond the 14 GB the application is allowed. Latency was the other cost. The model call only waits on the network, but the classifiers, the reranker and speech need the CPU, and fifty turns on eight cores queue those steps behind each other inside the box, so every turn slows down. Eight slots is about one turn per core, and still more than the traffic needed: by Little's law, at the median 9.3 seconds a turn, eight slots sustain about 0.86 turns a second, over 3,000 an hour.
 
 ### Measuring instead of assuming
 

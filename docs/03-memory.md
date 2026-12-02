@@ -91,6 +91,8 @@ The budgets, at handover:
 | Kept after reranking | 6 | 3 |
 | Minimum normalised score to be kept | 0.25 | 0.05 |
 
+Scaling scores within each result set has one blind spot: the best document always scores 1.0, so a set that answers nothing still looks full. A knowledge-base gap is therefore judged against an absolute floor on the reranker's raw score ([Observability](08-operations.md#observability)).
+
 Oversized sections are split into 1,200-character chunks with 150 characters of overlap. Recalled memories are reranked too, but only when the query is at least 15 characters long.
 
 On reranker timeout the pipeline returns top-N un-reranked candidates rather than failing — degraded relevance beats no answer. The timeouts are nested on purpose: the vector store's own client timeout sits below the timeout wrapped around each call, so a slow query comes back as a clean error rather than being cancelled mid-request.
@@ -118,6 +120,8 @@ On reranker timeout the pipeline returns top-N un-reranked candidates rather tha
 [CoALA (Sumers et al., 2023)](https://arxiv.org/abs/2309.02427) names four kinds of agent memory, and the system's tiers fall into them ([above](#retrieval-architecture)). **Working** memory is the last 15 messages, held by the checkpointer. **Episodic** memory is this user's past exchanges, stored as vectors and retrieved per user. **Semantic** memory is the knowledge base, which the model pulls through a tool. **Procedural** memory is the prompt and the code of the tools.
 
 [Mem0 (Chhikara et al., 2025)](https://arxiv.org/abs/2504.19413) goes further: it extracts and consolidates salient facts with a model rather than storing exchanges. Production stores scrubbed exchanges and retrieves them. The prototype in [11](11-research-notes.md#ii-the-synthesised-memory-design--and-a-more-faithful-reading-of-mem0) built the consolidating version and was set aside; 08 calls production "inspired by, structurally diverged from" its source.
+
+**What the episodic tier makes possible, and what it does not.** Recalling a user's own past conversations is the user half of personalisation: the device, the trips and the plans that person chose are in front of the model every time it suggests the next plan. In the field's terms that is a **conversational recommender** of the knowledge-based kind ([Jannach et al., 2021](https://doi.org/10.1145/3453154)): it asks, narrows and suggests from a catalogue, in dialogue. It is not collaborative filtering. Nothing here learns from other users' choices, and no ranking was evaluated against what people then bought; both would be the next layer if recommendation became a goal of its own.
 
 What a stored memory can do once it is recalled, as an injection that outlives its turn, is told in [07 §16](07-security.md#memory-an-injection-that-outlives-its-turn).
 

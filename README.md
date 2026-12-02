@@ -273,6 +273,11 @@ The patterns from this project I'd reuse anywhere, each documented in depth. The
 | **Ask your dashboards a question** | Executing every panel's query found 48 of 61 targets silently empty | [08](docs/08-operations.md#the-dashboards-were-lying-and-i-only-found-out-by-asking-them) |
 | **A confirmation is a fact, not a sentence** | The agent confirmed a second purchase the wallet couldn't pay for; the ledger was right and the words were wrong | [05](docs/05-commerce.md#from-the-test-log-the-money-and-the-words) |
 | **What the model can see, it can say** | Deliver secrets beside the agent, never through it — it quoted a verification code back three days later | [04](docs/04-identity.md#case-study-the-verification-code-the-agent-repeated) |
+| **One queue, capped turns** | Every process pulls from one shared stream, a per-process limit holds the server to eight turns, and shutdown waits for them to finish | [08](docs/08-operations.md#system-architecture) |
+| **Brief the agent; don't template the user** | A backend event becomes an instruction to the agent, which writes the message in the user's language with its own tools; a new event type is one table entry | [05](docs/05-commerce.md#proactive-delivery) |
+| **Relative scores need an absolute floor** | Scaling within a result set makes the best one 1.0 however poor it is; a floor on the raw score is what makes a knowledge-base gap visible | [03](docs/03-memory.md#reranking-and-why-min-max-not-sigmoid) |
+| **Park a voice note behind a capability URL** | WhatsApp sends media only by URL: the audio sits in Redis under a random token for ten minutes, then expires by itself | [06](docs/06-voice.md#text-to-speech) |
+| **Let the agent flag what it sees** | The model can flag a suspicious user; the severity moves a risk score, and the score decides between review and a block | [07](docs/07-security.md#10-the-agent-as-a-security-participant) |
 
 ---
 

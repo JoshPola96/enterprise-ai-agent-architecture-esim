@@ -41,6 +41,8 @@ Failure modes deserve the same modality thought as success paths, and they rarel
 
 **Text-to-speech** uses Piper with a per-language voice map covering 32 languages, lazy-loaded and LRU-cached per worker, transcoded to OGG/Opus so replies arrive as native voice-note bubbles rather than file attachments. The export dates that change: up to 20 July (#4684) the bot's voice notes are 22 kHz WAV files, and from 23 July (#4707) they are OGG/Opus. Voices are memory-mapped at roughly 0.2 MB RSS each, which is why the cache could be doubled for free. Missing voices degrade through a fallback chain and log a warning instead of failing the reply. Language codes are normalised first, so a regional tag, an upper-case code, the language's English name or its three-letter code all reach the same voice; only a language with no voice at all falls back to the default, and each such reply is counted by language, so a missing voice shows up on the dashboard as a number.
 
+**WhatsApp takes media only by URL.** A synthesized reply is not uploaded anywhere. It goes into Redis under a random 128-bit token for ten minutes, the message carries a link to `/voice/<token>.ogg`, and the platform fetches the audio from there. There is no file store and no cleanup job: the audio expires on its own, and the unguessable address is the only access control, what the web calls a [capability URL](https://www.w3.org/TR/capability-urls/). Telegram accepts an upload, so it skips the detour.
+
 ---
 
 ## Images
@@ -110,7 +112,7 @@ Three fixes followed, in ascending order of care required:
 
 - The hint is written only on a high-confidence detection, and only after **two consecutive agreeing detections**. A single fluke can never lock a user into a language.
 - It's stored in the shared cache rather than per-worker memory, because messages round-robin across workers — a local cache would be wrong most of the time.
-- **The guardrail that makes it safe:** if a hinted transcription comes back empty, or its decode-quality score falls below a floor, it immediately re-runs with detection enabled and discards the hint. A mismatch costs one extra pass. It cannot silently produce a wrong-language transcript.
+- **The guardrail that makes it safe:** if a hinted transcription comes back empty, or its decode-quality score falls below a floor, it immediately re-runs with detection enabled and discards the hint. A mismatch costs one extra pass. It cannot silently produce a wrong-language transcript. The floor is on decode quality, not on the detector's confidence, because confidence stays high on nonsense: one gibberish note came back as Malayalam at 0.91.
 - **A max-uses backstop** forces a real detection every few notes regardless, so someone who switches language mid-conversation is always picked up rather than carried on a stale hint until the TTL expires. The expiry is a floor on staleness, not the only defence against it.
 - Short TTL, and a single setting that disables the whole mechanism. The hint lives fifteen minutes.
 

@@ -305,7 +305,7 @@ At handover, production still ran the incumbent. The migration was *scheduled*, 
 
 **What it didn't settle: pass rate understated a real regression.** The budget tier has a characterised behavioural weakness — reasoning about *actions* rather than answers. Which tool to call, why, and what to do with the result. Under a tightly-specified prompt it leans toward literal script-following rather than judgement — and a sixteen-section instruction set actively encourages that reading.
 
-That's the part a benchmark hides. The suite mostly asks for correct outcomes, and the model gets them; the deficit surfaces as an agent that executes the letter of the prompt in a situation that needed it to think. Two percentage points of pass rate is not a fair price tag for that, and I don't think any aggregate score would have caught it. I found it by reading transcripts.
+That's the part a benchmark hides. The suite mostly asks for correct outcomes, and the model gets them; the deficit surfaces as an agent that executes the letter of the prompt in a situation that needed it to think. Two percentage points of pass rate is not a fair price tag for that, and I don't think any aggregate score would have caught it. I found it by reading transcripts. My note after testing it on 24 July said the same in fewer words: "extremely literal, must be spoon fed exactly".
 
 **And then my own optimisation invalidated the cost column.** Every figure in that table was measured *before* the static prompt head and tool declarations moved into an explicit cache. So every model was being charged full price for ~15,000 tokens of unchanging prefix on every single turn — and the models with higher input pricing were penalised hardest by precisely the thing that is now cached.
 
