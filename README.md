@@ -335,7 +335,7 @@ This repository contains **architectural documentation and engineering narrative
 
 ---
 
-**Last updated:** November 2026\
+**Last updated:** December 2026\
 **Status:** Handed over August 2026 — documented as of that date
 
 <p align="center">
